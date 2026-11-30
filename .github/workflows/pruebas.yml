@@ -13,11 +13,19 @@ permissions:
 
 jobs:
   suite:
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.12", "3.13"]
+        include:
+          # ubuntu-latest ya es 26.04 y ahi no hay 3.9: el `>=3.9` del paquete necesita un
+          # runner donde 3.9 exista, o la promesa no tiene lector.
+          - python: "3.9"
+            runner: ubuntu-22.04
+          - python: "3.12"
+            runner: ubuntu-latest
+          - python: "3.13"
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

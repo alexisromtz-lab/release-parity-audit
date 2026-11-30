@@ -131,6 +131,24 @@ mismo nombre de archivo en los dos destinos**; los otros 18 dan `NO_MEDIDO`. `re
 y `sqlalchemy` construyen una vez y publican dos veces, y la paridad les sale gratis. La deriva no
 es una enfermedad del ecosistema: es el precio de construir dos veces.
 
+## El instrumento no se da un verde a sí mismo
+
+```bash
+$ release-parity-audit release-parity-audit
+NO_MEDIDO  release-parity-audit ?
+  nota: SIN_PYPI: PyPI: .../release-parity-audit/json -> 404 Not Found
+```
+
+Este proyecto se publica sólo en GitHub Releases, así que no tiene segunda mitad que comparar y su
+propio veredicto es `NO_MEDIDO`. Sería fácil hacer que se saltara el lado ausente y saliera verde;
+sería mentira. Lo que sí está medido de su propio release es que `SHA256SUMS.txt` corrobora sus dos
+artefactos (`shasum -a 256 -c` OK) y que la instalación desde el tag arranca:
+
+```bash
+uvx --from git+https://github.com/alexisromtz-lab/release-parity-audit@v0.1.0 \
+  release-parity-audit --self-test     # SELF-TEST VERDE · RC 0
+```
+
 ## Límites declarados
 
 - La comparación es de **un archivo en dos destinos**, no de un archivo contra su receta.
