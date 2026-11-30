@@ -1,0 +1,87 @@
+# HUELLA-ACTION-PARIDAD-20261130
+# La compuerta como *paso*: publica `rc` y `recibo`, y falla con el mismo codigo que el binario.
+# Una accion que siempre pasa no es una compuerta, y una que instala por red mete una cadena de
+# suministro propia en el acto que audita cadenas de suministro.
+#
+#   - uses: alexisromtz-lab/release-parity-audit@v0.1.0
+#     with:
+#       paquete: mi-paquete
+#       version: 1.2.3          # opcional: por defecto, la ultima de PyPI
+#
+# Cero instalaciones: el modulo corre desde el arbol de esta accion con PYTHONPATH.
+name: paridad de release
+description: >-
+  Compara el sha256 del mismo archivo entre PyPI y el GitHub Release del tag.
+  RC 0 paridad, RC 1 deriva, RC 2 no medido.
+author: alexisromtz-lab
+
+branding:
+  icon: package
+  color: blue
+
+inputs:
+  paquete:
+    description: "nombre en PyPI"
+    required: true
+  version:
+    description: >-
+      version a medir; vacia usa la ultima que sirve PyPI. Medir "la ultima" y el tag que acaba de
+      nacer en el mismo acto puede dar VERSION_DESINCRONIZADA mientras el indice propaga: nombra
+      la version cuando el paso corre justo despues de publicar.
+    required: false
+    default: ""
+  repo:
+    description: "owner/repo; vacio lo resuelve desde los metadatos del proyecto"
+    required: false
+    default: ""
+  lote:
+    description: "ruta a un archivo con un paquete por linea, en vez de uno solo"
+    required: false
+    default: ""
+  token:
+    description: >-
+      token para la API de GitHub. Sin el, 60 peticiones por hora y el lote se corta en
+      LIMITE_API; `${{ github.token }}` basta para repositorios publicos.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  rc:
+    description: "0 paridad · 1 deriva · 2 no medido. El paso falla con el mismo codigo."
+    value: ${{ steps.paridad.outputs.rc }}
+  recibo:
+    description: "ruta absoluta a la tabla Markdown, para citarla sin volver a medir"
+    value: ${{ steps.paridad.outputs.recibo }}
+
+runs:
+  using: composite
+  steps:
+    - name: paridad
+      id: paridad
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/src
+        GITHUB_TOKEN: ${{ inputs.token }}
+        IN_PAQUETE: ${{ inputs.paquete }}
+        IN_VERSION: ${{ inputs.version }}
+        IN_REPO: ${{ inputs.repo }}
+        IN_LOTE: ${{ inputs.lote }}
+      run: |
+        set -u
+        args=(--recibo-md "${RUNNER_TEMP:-/tmp}/paridad.md")
+        if [ -n "${IN_VERSION}" ]; then args+=("${IN_PAQUETE}==${IN_VERSION}"); elif [ -n "${IN_PAQUETE}" ]; then args+=("${IN_PAQUETE}"); fi
+        if [ -n "${IN_REPO}" ]; then args+=(--repo "${IN_REPO}"); fi
+        if [ -n "${IN_LOTE}" ]; then args+=(--lote "${IN_LOTE}"); fi
+        py=python3
+        command -v "${py}" >/dev/null 2>&1 || py=python
+        set +e
+        "${py}" -m release_parity_audit.cli "${args[@]}"
+        rc=$?
+        set -e
+        if [ -n "${GITHUB_OUTPUT:-}" ]; then
+          {
+            echo "rc=${rc}"
+            echo "recibo=${RUNNER_TEMP:-/tmp}/paridad.md"
+          } >> "${GITHUB_OUTPUT}"
+        fi
+        exit "${rc}"

@@ -1,0 +1,36 @@
+name: pruebas
+
+# La matriz no incluye 3.9 por gusto: el binario declara `>=3.9` y la maquina de desarrollo corre
+# 3.9.6, asi que si la suite solo midiera 3.12 el `>=` seria una promesa sin lector.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: dependencias del banco
+        run: python -m pip install --quiet pytest
+      - name: suite
+        run: python -m pytest -q
+      - name: self-test sin red
+        run: PYTHONPATH=src python -m release_parity_audit.cli --self-test
+      - name: la accion compuesta corre de verdad
+        run: |
+          PYTHONPATH=src python -m release_parity_audit.cli frontera-runner==0.2.12 --json > /dev/null || test $? -eq 1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

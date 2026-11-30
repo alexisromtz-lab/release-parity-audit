@@ -1,0 +1,48 @@
+name: publicar
+
+# Un solo `build`, dos destinos. Este repositorio predica que la deriva nace de construir dos veces,
+# asi que su propio release no puede construir dos veces: el mismo `dist/` que se firma en
+# SHA256SUMS.txt es el que se adjunta. La regla se cumple o el instrumento es teatro.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: dependencias
+        run: python -m pip install --quiet build pytest
+      - name: compuerta antes de publicar
+        run: |
+          python -m pytest -q
+          PYTHONPATH=src python -m release_parity_audit.cli --self-test
+      - name: construir una sola vez
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          python -m build
+      - name: manifiesto
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: soltar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "$tag" --generate-notes
+          gh release upload "$tag" dist/* --clobber
+      - name: la version del arbol es la del tag
+        run: |
+          version=$(python -c "import re,pathlib;print(re.search(r'^version = \"([^\"]+)\"', pathlib.Path('pyproject.toml').read_text(), re.M).group(1))")
+          test "v${version}" = "${GITHUB_REF_NAME}" || { echo "pyproject.toml dice ${version}, el tag es ${GITHUB_REF_NAME}"; exit 1; }

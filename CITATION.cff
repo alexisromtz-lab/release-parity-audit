@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: "release-parity-audit: el mismo archivo, dos sha256, un veredicto"
+message: "Si usa este instrumento en un informe, cite la version medida."
+version: 0.1.0
+date-released: 2026-11-30
+license: MIT
+authors:
+  - name: "Platino Labs"
+    city: "Monterrey"
+    country: "MX"
+repository-code: "https://github.com/alexisromtz-lab/release-parity-audit"
+keywords:
+  - supply-chain
+  - reproducible-builds
+  - pypi
+  - release-integrity

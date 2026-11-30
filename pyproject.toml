@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "release-parity-audit"
+version = "0.1.0"
+description = "Un comando para saber si el artefacto que sirve PyPI y el que adjunta el GitHub Release son los mismos bytes"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Platino Labs" }]
+keywords = ["supply-chain", "release", "reproducible-build", "pypi", "sha256"]
+classifiers = [
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Security",
+]
+# Cero dependencias: el instrumento se instala en un runner sin red resoluble y no arrastra
+# una cadena de suministro propia, que seria ironico en un auditor de cadenas de suministro.
+dependencies = []
+
+[project.scripts]
+release-parity-audit = "release_parity_audit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/alexisromtz-lab/release-parity-audit"
+Source = "https://github.com/alexisromtz-lab/release-parity-audit"
+
+[tool.setuptools]
+package-dir = { "release_parity_audit" = "src/release_parity_audit" }
+packages = ["release_parity_audit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
